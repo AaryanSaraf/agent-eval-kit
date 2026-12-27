@@ -6,6 +6,7 @@
 - `docs/FORMAT.md`: the exact input and output formats. `docs/PLAN.md`: what gets built, and why
 - `acceptance/`: the locked tests for each task. Whoever builds a task can't change them
 - `tests/`: every other test
+- `examples/`: real runs and a weak guard, used by the README and the GitHub checks
 
 <!-- harness:start (managed by `harness init`; edit harness.json instead) -->
 ## Checks
