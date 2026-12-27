@@ -23,7 +23,8 @@ python3 -m evalkit compare examples/results.jsonl --baseline sonnet --candidate 
 
 The example holds 66 real runs: 11 small tasks, three times each, with two models. Haiku solved 85% and Sonnet all of
 them. Yet the answer is "can't tell yet", because with three runs per task the true difference could be anywhere from
--31 to +3 points. The report says how many runs would settle it.
+-31 to +3 points. The report says how many runs would settle it. If a single task clearly broke, it says that too, even
+when the average hides it.
 
 Now see what gets past a guard that looks for bad words:
 
@@ -63,6 +64,9 @@ gets through.
 
 ## How it was tested
 
+- claude-harness was compared with itself, and with two versions broken on purpose: one told never to stop and ask, one
+  told to hurry. The gate blocked both broken ones and raised no alarm about the unchanged one. Each comparison used 11
+  tasks, 3 to 8 runs each.
 - In simulations with no real difference, `compare` raised a false alarm 2% to 3% of the time. A common method, the
   bootstrap, did so 7% to 11% of the time. [docs/PLAN.md](docs/PLAN.md) has the details.
 - `fuzz` was used on claude-harness's own guard. It got 61 of 211 dangerous commands through, and found 22 false alarms

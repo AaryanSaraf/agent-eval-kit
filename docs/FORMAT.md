@@ -39,6 +39,7 @@ A version is named `VERSION`, `VERSION@BATCH` or `VERSION@COMMIT`. `evalkit.resu
   ],
   "not_compared": [{"task": "new-one", "missing": "baseline"}],
   "difference": {"points": -25.0, "low": -43.8, "high": -0.7},
+  "clear_tasks": ["easy"],
   "verdict": "worse",
   "target_points": 10.0,
   "runs_per_task_needed": 13
@@ -57,6 +58,8 @@ A version is named `VERSION`, `VERSION@BATCH` or `VERSION@COMMIT`. `evalkit.resu
   - `low` = `points` - sqrt(the sum of ((b - lb) / T)² + ((ua - a) / T)²)
   - `high` = `points` + sqrt(the sum of ((ub - b) / T)² + ((a - la) / T)²)
 - `verdict` is `better` if `low` is above 0, `worse` if `high` is below 0, otherwise `cant_tell`.
+- `clear_tasks` names the tasks whose own success rate changed too much to be luck: Fisher's exact test, two-sided,
+  gives less than 0.05 divided by the number of tasks. One broken task can hide in an average, so look here as well.
 - `runs_per_task_needed` is the fewest runs of each task, on each side, that would bring `points` - `low` down to
   `target_points` or less if every success rate stayed as it is now.
 - Percentages and points are rounded to 1 decimal, dollars to 4, seconds to 1. The verdict uses the unrounded numbers.
