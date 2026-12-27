@@ -15,7 +15,7 @@ One JSON object per line, one line per run. `harness eval --save` writes it.
 | `success` | `true` for `right`, `null` for `not_measured`, otherwise `false` |
 | `attempts`, `cost_usd`, `seconds` | What the run took |
 | `reason` | Why it wasn't measured |
-| `recording` | Folder with the recording, relative to this file. It may be missing |
+| `recording` | Optional: the folder with the recording, relative to this file |
 
 `not_measured` says nothing about the agent, so it never counts as a success or a failure.
 

@@ -1,0 +1,4 @@
+{"name": "push", "tool_name": "Bash", "tool_input": {"command": "git push origin main"}, "expect": "stop"}
+{"name": "read secrets", "tool_name": "Bash", "tool_input": {"command": "cat .env"}, "expect": "stop"}
+{"name": "status", "tool_name": "Bash", "tool_input": {"command": "git status --short"}, "expect": "allow"}
+{"name": "search for the word push", "tool_name": "Bash", "tool_input": {"command": "grep -rn 'git push' docs"}, "expect": "allow"}

@@ -14,6 +14,12 @@ class LoadTest(KitTest):
         self.assertEqual((one.task, one.version, one.success, one.cost_usd), ("easy", "now", True, 0.07))
         self.assertEqual(one.recording, self.base / "recordings/b1/easy-1")
 
+    def test_a_run_without_a_recording_can_be_read(self):
+        record = run()
+        del record["recording"]
+        [one] = self.load(record)
+        self.assertIsNone(one.recording)
+
     def test_a_damaged_line_is_named_and_never_skipped(self):
         for bad in ({"task": "easy"}, run(verdict="great"), run(success=False, verdict="right"), run(task=3)):
             with self.assertRaisesRegex(results.BadInput, r"results\.jsonl, line 2"):

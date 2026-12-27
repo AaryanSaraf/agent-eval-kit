@@ -32,7 +32,13 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: Optional[List[str]] = None) -> int:
     """0 is good news, 1 is bad news about the agent, 2 means the question couldn't be answered."""
+    argv = sys.argv[1:] if argv is None else argv
     args = build_parser().parse_args(argv)
+    if "--" in argv and hasattr(args, "guard"):
+        # Python 3.11 drops every `--`, even one that belongs to the guard's own command.
+        after = argv[argv.index("--") + 1:]
+        if [word for word in after if word != "--"] == [word for word in args.guard if word != "--"]:
+            args.guard = after
     try:
         return int(args.run(args))
     except BadInput as problem:
