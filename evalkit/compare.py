@@ -52,6 +52,13 @@ def difference(tasks: Sequence[Tuple[int, int, int, int]]) -> Tuple[float, float
     return 100 * points, 100 * low, 100 * high
 
 
+def _is_clear(counts: Tuple[int, int, int, int], tasks: int) -> bool:
+    """Whether one task's own change is too big for luck: Fisher's exact test at 5%, shared between all the tasks."""
+    a, m, b, n = counts
+    ways = [math.comb(m, k) * math.comb(n, a + b - k) for k in range(a + b + 1)]
+    return 20 * tasks * sum(w for w in ways if w <= ways[a]) < sum(ways)
+
+
 def _wilson(rate: float, runs: int) -> Tuple[float, float]:
     spread = Z * Z / runs
     middle = rate + spread / 2
@@ -117,6 +124,7 @@ def _compare(runs: List[Run], baseline: str, candidate: str, target: float) -> D
         "tasks": tasks,
         "not_compared": not_compared,
         "difference": {"points": _round(points), "low": _round(low), "high": _round(high)},
+        "clear_tasks": [t["task"] for t, c in zip(tasks, counts, strict=True) if _is_clear(c, len(tasks))],
         "verdict": "better" if low > 0 else "worse" if high < 0 else "cant_tell",
         "target_points": target,
         "runs_per_task_needed": _runs_needed([(a / m, b / n) for a, m, b, n in counts], target),
@@ -151,9 +159,13 @@ def _report(result: Dict[str, Any]) -> str:
     headline = {"better": f"better: {after} did better than {before}.",
                 "worse": f"worse: {after} did worse than {before}.",
                 "cant_tell": f"can't tell yet: these runs don't show whether {after} differs from {before}."}[verdict]
+    clear = result["clear_tasks"]
+    if clear and verdict == "cant_tell":
+        headline = (f"can't tell yet overall, but {'one task' if len(clear) == 1 else _plural(len(clear), 'task')} "
+                    f"clearly changed: {', '.join(clear)}.")
     meaning = {"better": "The whole range is above zero, so this is unlikely to be just luck.",
                "worse": "The whole range is below zero, so this is unlikely to be just luck.",
-               "cant_tell": "The range includes zero, so what you see could be just luck."}[verdict]
+               "cant_tell": "The range includes zero, so the overall difference could be just luck."}[verdict]
     lines = [
         headline,
         "",
@@ -196,6 +208,8 @@ def _report(result: Dict[str, Any]) -> str:
                                                 f"{after} passed {new['passed']} of {new['runs']}"))
     lines += ["", "Tasks whose success rate changed, biggest drop first:"]
     lines += [line for _, _, line in sorted(changed)] or ["  none"]
+    if clear:
+        lines.append(f"Too big to be just luck, even with {count} to look at: {', '.join(clear)}.")
 
     if result["not_compared"]:
         lines += ["", "Tasks that couldn't be compared, and are left out of everything above:"]
