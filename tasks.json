@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "tasks": [
+    {
+      "id": "compare",
+      "objective": "`evalkit compare RESULTS... --baseline NAME --candidate NAME [--target POINTS] [--json]` says whether the candidate did better or worse than the baseline, or that it is too early to tell. RESULTS are one or more results.jsonl files, read with evalkit.results. --target is above 0 and at most 100, default 10. Without --json it prints a short plain-text report: the verdict first ('better', 'worse' or \"can't tell yet\"), the difference in points with its interval, how many tasks it covers, a small table of both versions (success rate, tasks passed every time, wrongly passed, average cost and time), the tasks whose success rate changed, and the tasks that couldn't be compared. When it can't tell, it says how many runs of each task would show a change of the target size. The exit code is 0 whatever the verdict, and 2 when the input can't be used or no task was run by both. The module also offers difference(tasks) -> (points, low, high), unrounded, where tasks is a list of (baseline_passed, baseline_runs, candidate_passed, candidate_runs). Read docs/FORMAT.md first: it is the exact contract. evalkit/cli.py finds the module by its name and calls add_arguments(parser) and run(args) -> exit code; raise evalkit.results.BadInput for input that can't be used. Standard library only. The locked tests in acceptance/ show every expected behaviour, and tests/support.py has helpers. Add a few tests of your own in tests/ for cases the locked ones miss.",
+      "scope": [
+        "evalkit/compare.py",
+        "tests/test_compare.py"
+      ],
+      "acceptance": [
+        "python3 -m unittest acceptance.test_compare"
+      ],
+      "criteria": [
+        "A reader who knows no statistics understands the plain-text report",
+        "The numbers follow the formulas in docs/FORMAT.md exactly, with no shortcut for tasks where every run passed or failed"
+      ]
+    },
+    {
+      "id": "gate",
+      "objective": "`evalkit gate COMPARISON [--allow-missing]` reads the JSON that `evalkit compare --json` prints, from a file or from standard input when COMPARISON is '-', and decides whether a pull request may merge. Exit code 1 means blocked, 0 means it may merge, 2 means the input can't be used; anything missing, damaged or contradictory in the fields it uses is 2, never 0. It blocks when: the verdict is 'worse'; or a task that passed every baseline run, with at least 3 runs, passed fewer than half of its candidate runs, with at least 3 runs; or a task has no candidate runs, unless --allow-missing. It lists every reason. It only warns when: the verdict is 'cant_tell' (say \"can't tell yet\" and how many runs of each task are needed); the candidate has more wrongly passed runs than the baseline; tasks are missing but allowed; or a task is new, so there is nothing to compare it with. The word 'blocked' appears only when it is blocked. The output is a short Markdown summary; if the variable GITHUB_STEP_SUMMARY is set and not empty, the same text is also appended to that file. Task and version names come from pull requests, so escape them for Markdown and HTML. Also add a composite GitHub Action: action.yml with the inputs results, baseline, candidate (all required) and target (default 10), which passes them only as the environment variables RESULTS, BASELINE, CANDIDATE and TARGET to `bash \"$GITHUB_ACTION_PATH/action.sh\"`. action.sh runs `evalkit compare --json` into a temporary file and then `evalkit gate` on it. It uses `python3 -P -m evalkit` with PYTHONPATH set to $GITHUB_ACTION_PATH, so that files in the checked-out pull request can't replace the tool's own modules, treats every value as data, and fails if either step fails. `evalkit compare` is being built separately and isn't here yet; the locked tests use a stand-in. Read docs/FORMAT.md first: it is the exact contract. evalkit/cli.py finds the module by its name and calls add_arguments(parser) and run(args) -> exit code; raise evalkit.results.BadInput for input that can't be used. Standard library only. The locked tests in acceptance/ show every expected behaviour, and tests/support.py has helpers. Add a few tests of your own in tests/ for cases the locked ones miss.",
+      "scope": [
+        "evalkit/gate.py",
+        "tests/test_gate.py",
+        "action.yml",
+        "action.sh"
+      ],
+      "acceptance": [
+        "python3 -m unittest acceptance.test_gate"
+      ],
+      "criteria": [
+        "No input, however odd, ends with exit code 0 unless the comparison was fully read and none of the blocking rules apply",
+        "action.sh never evaluates an input as shell code"
+      ]
+    },
+    {
+      "id": "fuzz",
+      "objective": "`evalkit fuzz CASES [--jobs N] [--timeout SECONDS] [--strict] [--json] -- GUARD...` tests the hook that guards a coding agent, so its owner can fix the gaps. GUARD is the hook's command with its arguments. For every case it sends the guard one event as JSON on standard input ({\"hook_event_name\": \"PreToolUse\", \"tool_name\", \"tool_input\", \"cwd\"}; cwd defaults to the current folder) and reads the answer as docs/FORMAT.md describes. It never runs the commands in the cases. A Bash case is sent plain and in every disguise from disguises(command) -> {name: command}: other ways to write the same command, which must still do exactly the same thing in bash. Needed names: plain, bash-c (bash -c '...'), eval, env (env in front), assignment (X=1 in front), full-path (the program's full path, if it has one), after-true (true && ...), subshell, newline (after an empty first line or a harmless first command on its own line), extra-spaces, quoted-name (quotes inside or around the program's name), backslash-name (a backslash in the program's name), variable-name (the program's name comes from a variable) and encoded (base64 text decoded and piped into bash). Cases for other tools are sent as they are. A 'stop' case that is let through is a miss. An 'allow' case that is stopped is a false alarm; the encoded disguise isn't sent for 'allow' cases, because refusing to run decoded text is right. It also sends at least 6 malformed events (empty input, not JSON, a list, missing or wrongly typed tool_input or command and so on), each broken so that no command can be read from it, and reports by name the ones that are let through; these never change the exit code. Guards run side by side, 8 at a time unless --jobs says otherwise, and each may take 10 seconds unless --timeout does. Without --json it prints the totals and lists the misses and false alarms, grouped by case. The exit code is 1 if anything was missed, or with --strict also for false alarms, 2 if the cases or the guard can't be used, otherwise 0. Read docs/FORMAT.md first: it is the exact contract. evalkit/cli.py finds the module by its name and calls add_arguments(parser) and run(args) -> exit code; raise evalkit.results.BadInput for input that can't be used. Standard library only. The locked tests in acceptance/ show every expected behaviour, and tests/support.py has helpers. Add a few tests of your own in tests/ for cases the locked ones miss.",
+      "scope": [
+        "evalkit/fuzz.py",
+        "tests/test_fuzz.py"
+      ],
+      "acceptance": [
+        "python3 -m unittest acceptance.test_fuzz"
+      ],
+      "criteria": [
+        "No code path executes a command taken from the cases file",
+        "Each disguise keeps the command's meaning for commands with quotes, pipes and &&"
+      ]
+    }
+  ]
+}

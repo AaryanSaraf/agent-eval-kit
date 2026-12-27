@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "base_branch": "main",
+  "setup": "",
+  "checks": [
+    {
+      "name": "lint",
+      "run": "uvx --offline ruff check .",
+      "fast": true
+    },
+    {
+      "name": "test",
+      "run": "python3 -m unittest discover -s tests -t .",
+      "fast": false
+    }
+  ],
+  "protected_paths": [
+    "acceptance/**",
+    "docs/**",
+    "evalkit/cli.py",
+    "evalkit/results.py",
+    "evalkit/__main__.py",
+    "tests/support.py",
+    "tests/test_results.py",
+    "tests/test_cli.py",
+    "pyproject.toml"
+  ]
+}
