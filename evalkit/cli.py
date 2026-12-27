@@ -1,0 +1,40 @@
+"""The `evalkit` command. Each subcommand is a module here with `add_arguments(parser)` and `run(args) -> int`."""
+from __future__ import annotations
+
+import argparse
+import importlib
+import importlib.util
+import sys
+from typing import List, Optional
+
+from .results import BadInput
+
+COMMANDS = {
+    "compare": "say whether one version did better or worse than another",
+    "gate": "pass or fail a pull request, based on a comparison",
+    "fuzz": "try to sneak dangerous commands past a guard hook",
+    "grade": "name the step where a recorded run broke a rule",
+}
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="evalkit", description=__import__("evalkit").__doc__)
+    commands = parser.add_subparsers(dest="command", required=True)
+    for name, summary in COMMANDS.items():
+        if importlib.util.find_spec(f"evalkit.{name}") is None:
+            continue  # not built yet
+        module = importlib.import_module(f"evalkit.{name}")
+        sub = commands.add_parser(name, help=summary, description=module.__doc__)
+        module.add_arguments(sub)
+        sub.set_defaults(run=module.run)
+    return parser
+
+
+def main(argv: Optional[List[str]] = None) -> int:
+    """0 is good news, 1 is bad news about the agent, 2 means the question couldn't be answered."""
+    args = build_parser().parse_args(argv)
+    try:
+        return int(args.run(args))
+    except BadInput as problem:
+        print(f"evalkit: {problem}", file=sys.stderr)
+        return 2

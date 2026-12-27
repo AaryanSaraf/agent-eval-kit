@@ -1,0 +1,7 @@
+__pycache__/
+.ruff_cache/
+.mypy_cache/
+.harness/
+.DS_Store
+# Recordings hold file contents and paths from the machine they were made on.
+recordings/
