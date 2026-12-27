@@ -1,0 +1,26 @@
+name: evalkit gate
+description: Block a pull request that made the agent worse. Needs Python 3.11 or newer.
+inputs:
+  results:
+    description: The results.jsonl file with the saved runs
+    required: true
+  baseline:
+    description: "The version to compare against: VERSION, VERSION@BATCH or VERSION@COMMIT"
+    required: true
+  candidate:
+    description: The version being judged, named the same way
+    required: true
+  target:
+    description: How many points of uncertainty is small enough
+    required: false
+    default: "10"
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        RESULTS: ${{ inputs.results }}
+        BASELINE: ${{ inputs.baseline }}
+        CANDIDATE: ${{ inputs.candidate }}
+        TARGET: ${{ inputs.target }}
+      run: bash "$GITHUB_ACTION_PATH/action.sh"
