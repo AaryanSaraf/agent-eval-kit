@@ -25,7 +25,7 @@ class Run(NamedTuple):
     cost_usd: float
     seconds: float
     reason: str
-    recording: Path  # the folder with this run's recording, which may not exist
+    recording: Optional[Path]  # the folder with this run's recording, which may not exist. None: not saved
 
 
 def load(paths: Iterable[Path]) -> List[Run]:
@@ -49,12 +49,15 @@ def load(paths: Iterable[Path]) -> List[Run]:
 def _run(data: Dict[str, Any], folder: Path) -> Run:
     if data["verdict"] not in VERDICTS or data["success"] is not VERDICTS[data["verdict"]]:
         raise ValueError(f"verdict {data['verdict']!r} with success {data['success']!r}")
-    for name in ("task", "version", "commit", "batch", "recording"):
+    recording = data.get("recording")
+    for name in ("task", "version", "commit", "batch"):
         if not isinstance(data[name], str):
             raise TypeError(f"{name} must be text")
+    if not isinstance(recording, (str, type(None))):
+        raise TypeError("recording must be text")
     return Run(data["task"], data["version"], data["commit"], data["batch"], int(data["repeat"]), data["verdict"],
                data["success"], int(data["attempts"]), float(data["cost_usd"]), float(data["seconds"]),
-               data.get("reason", ""), folder / data["recording"])
+               data.get("reason", ""), folder / recording if recording else None)
 
 
 def select(runs: List[Run], name: str) -> List[Run]:
