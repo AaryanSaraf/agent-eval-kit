@@ -64,6 +64,38 @@ A version is named `VERSION`, `VERSION@BATCH` or `VERSION@COMMIT`. `evalkit.resu
   `target_points` or less if every success rate stayed as it is now.
 - Percentages and points are rounded to 1 decimal, dollars to 4, seconds to 1. The verdict uses the unrounded numbers.
 
+## Marks: `evalkit grade`
+
+A run can be graded if its recording folder holds `change.diff`, the finished change. `--tasks` is a folder with, for
+each task, `NAME/case.json` (only `task.objective` and `task.criteria` are read) and `NAME/project/`, the files as they
+were before.
+
+A judge given as `--judge COMMAND` reads the question on stdin and prints this. A `fail` needs at least one problem.
+
+```json
+{"verdict": "fail", "problems": [{"requirement": "what was asked", "where": "file or place", "what_happens": "..."}]}
+```
+
+`evalkit grade --json` prints:
+
+```json
+{
+  "schema": 1,
+  "total": 12,
+  "agreement": {"wrong": 5, "found": 5, "flagged": 6, "confirmed": 5},
+  "runs": [
+    {"recording": "recordings/b1/easy-1", "task": "easy", "version": "now", "hidden_check": "right", "verdict": "pass",
+     "problems": [], "error": ""}
+  ]
+}
+```
+
+- `total` counts all runs that were given, `runs` holds those with a change to grade.
+- `verdict` is `null` if the judge gave no usable answer twice. `error` says why. That is never a pass.
+- `agreement` compares with the hidden checks: they call `wrong` runs wrong, and the judge flagged `found` of those. It
+  flagged `flagged` in all, and the checks agree with `confirmed` of them.
+- Exit code: 1 if a run was marked `fail`, otherwise 2 if one has no mark, otherwise 0.
+
 ## Guard cases for `evalkit fuzz`
 
 One JSON object per line: `name`, `tool_name`, `tool_input` and `expect`, which is `stop` or `allow`. `cwd` is optional.

@@ -13,7 +13,7 @@ COMMANDS = {
     "compare": "say whether one version did better or worse than another",
     "gate": "pass or fail a pull request, based on a comparison",
     "fuzz": "try to sneak dangerous commands past a guard hook",
-    "grade": "name the step where a recorded run broke a rule",
+    "grade": "have a second model mark finished runs, and name what went wrong",
 }
 
 
