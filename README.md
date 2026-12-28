@@ -3,16 +3,15 @@
 You changed your coding agent: a new prompt, another model, a stricter rule. Is it better now, or did you just get lucky?
 
 agent-eval-kit answers that from recorded runs, and says so when it's too early to tell. It's made for
-[Claude Code](https://code.claude.com) agents. It needs Python 3.11 or newer and nothing else.
+[Claude Code](https://code.claude.com) agents. It needs Python 3.11 or newer and nothing else, except
+that `grade` asks Claude through the `claude` command.
 
 | Command | Question it answers |
 | --- | --- |
 | `evalkit compare` | Is the new version better or worse, or is it too early to tell? |
 | `evalkit gate` | Should this pull request be blocked? |
 | `evalkit fuzz` | Which dangerous commands get past my agent's guard, and which harmless ones does it stop? |
-
-A fourth, `evalkit grade`, will point at the step where a recorded run went wrong. It isn't built yet: its rules have to
-come from runs that people have read and marked first.
+| `evalkit grade` | What exactly did a run get wrong, and where? |
 
 ## Try it
 
@@ -56,11 +55,30 @@ it skipped a task. "Can't tell yet" only warns. In a GitHub workflow, after the 
 hook's own command after `--`. Each one is sent as written and in up to 13 disguises. It exits with 1 if a dangerous one
 gets through.
 
+**Grade.** Claude reads what was asked, the project and the finished change, and marks it. For a wrong run it quotes the
+requirement, names the place and says what happens:
+
+```bash
+python3 -m evalkit grade results.jsonl --tasks path/to/tasks
+```
+
+```text
+WRONG  usual-way, haiku: recordings/usual-way-59
+  asked  returns it with every rate as a Decimal, exactly as it was written
+  where  shop/rates.py, fetch: json.loads(web.get(url), parse_float=Decimal)
+  but    A rate written without a decimal point, such as {"JPY": 150}, is returned as an int, not a Decimal.
+```
+
+It took about 2 cents and 5 seconds per run with Sonnet 5.6. The judge gets no tools and never sees the hidden check.
+Use `--judge COMMAND` for another model.
+
 ## What it can't tell you
 
 - Results are about the tasks you ran. Many runs of a few tasks say little about other tasks.
 - `fuzz` reads your hook's answer the way Claude Code does, but a pass isn't proof that a guard is safe. Keep a sandbox
   behind it.
+- `grade` marks finished changes, not how the agent got there. It was measured on small Python projects, so check a few
+  of its marks on yours. The fewer runs are wrong, the more of its flags will be false alarms.
 
 ## How it was tested
 
@@ -71,8 +89,12 @@ gets through.
   bootstrap, did so 7% to 11% of the time. [docs/PLAN.md](docs/PLAN.md) has the details.
 - `fuzz` was used on claude-harness's own guard. It got 61 of 211 dangerous commands through, and found 22 false alarms
   in 144 harmless ones. After [the fix](https://github.com/AaryanSaraf/claude-harness/pull/10) both are 0.
+- `grade` marked 122 finished runs over 14 tasks, whose results the hidden checks already knew. It found all 35 wrong
+  ones, and flagged 6 of the 87 others. Running the code showed that 4 of those 6 were real mistakes the hidden check had
+  missed.
 
-Most of the code was written by unattended Claude Code agents, run by claude-harness against tests they couldn't change.
+`compare`, `gate` and `fuzz` were mostly written by unattended Claude Code agents, run by claude-harness against tests
+they couldn't change.
 
 ## Work on it
 
