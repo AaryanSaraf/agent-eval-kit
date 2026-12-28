@@ -5,3 +5,6 @@ __pycache__/
 .DS_Store
 # Recordings hold file contents and paths from the machine they were made on.
 recordings/
+# Keys never go into git.
+.env
+.env.*
